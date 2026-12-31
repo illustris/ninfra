@@ -82,6 +82,8 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.update.outputs.head_sha }}
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
   merge:
     name: Auto-merge PR

@@ -10,6 +10,15 @@
 			"aarch64-darwin"
 		];
 		testPkgs = nixpkgs.legacyPackages.x86_64-linux;
+		# Filter the repo tree passed to the VM test so doc/CI edits don't invalidate its drv
+		testFlake = nixpkgs.lib.fileset.toSource {
+			root = ./.;
+			fileset = nixpkgs.lib.fileset.unions [
+				./flake.nix
+				./flake.lock
+				./src
+			];
+		};
 		ssh-keys = import "${nixpkgs}/nixos/tests/ssh-keys.nix" testPkgs;
 		# Shared between the sample nixosConfigurations and the VM test, so
 		# neither has to reach into the other's internals
@@ -157,7 +166,7 @@
 							'')
 						];
 						environment.etc = {
-							flake.source = self;
+							flake.source = testFlake;
 							nixpkgs.source = nixpkgs;
 						};
 						nix.settings.experimental-features = [ "nix-command" "flakes" ];
@@ -177,7 +186,7 @@
 						virtualisation = {
 							# Seed evaluated generations and locked sources for offline local rebuilds.
 							additionalPaths = [
-								self
+								testFlake
 								nixpkgs
 								self.packages.x86_64-linux.ninfra
 								self.nixosConfigurations.target.config.system.build.toplevel
@@ -200,7 +209,7 @@
 					        "NIX_CONFIG=experimental-features = nix-command flakes\nflake-registry = ",
 					        "PATH=" + path,
 					        "${self.packages.x86_64-linux.ninfra}/bin/ninfra",
-					        "--flake", "${self}", *args,
+					        "--flake", "${testFlake}", *args,
 					    ]
 					    return " ".join(shlex.quote(word) for word in words)
 
