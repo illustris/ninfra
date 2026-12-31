@@ -13,6 +13,10 @@ on:
         required: false
         type: string
         default: ''
+    secrets:
+      CACHIX_AUTH_TOKEN:
+        description: 'Cachix auth token for pushing built derivations'
+        required: false
 
 permissions:
   contents: read
@@ -56,6 +60,12 @@ jobs:
       - uses: cachix/install-nix-action@v32
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: cachix/cachix-action@v18
+        with:
+          name: ninfra
+          authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
+          skipPush: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+          pushFilter: '(-source$|nixpkgs\.tar\.gz$)'
       - name: Build and unit test ninfra
         run: nix build --no-update-lock-file --no-link --print-build-logs .#ninfra
 
@@ -74,6 +84,12 @@ jobs:
       - uses: cachix/install-nix-action@v32
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: cachix/cachix-action@v18
+        with:
+          name: ninfra
+          authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
+          skipPush: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+          pushFilter: '(-source$|nixpkgs\.tar\.gz$)'
       - name: Verify KVM availability
         run: ls -l /dev/kvm
       - name: Run nix flake check
